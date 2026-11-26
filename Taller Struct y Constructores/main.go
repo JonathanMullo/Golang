@@ -1,71 +1,72 @@
 package main
-import "fmt"
 
-type Producto struct {
+import (
+	"fmt"
+	"strconv"
+)
+
+type InformacionProducto interface {
+	MostrarInfo() string
+}
+
+type ProductoBase struct {
 	ID       int
 	Nombre   string
 	Precio   float64
 	Cantidad int
 }
 
-func NuevoProducto(id int, nombre string, precio float64, cantidad int) Producto {
-	return Producto{id, nombre, precio, cantidad}
-}
-func (p *Producto) ActualizarPrecio(nuevoPrecio float64) {
-	p.Precio = nuevoPrecio
-}
-
-func (p *Producto) ActualizarCantidad(nuevaCantidad int) {
-	p.Cantidad = nuevaCantidad
+func (p ProductoBase) MostrarInfo() string {
+	idStr := strconv.Itoa(p.ID)
+	precioStr := strconv.FormatFloat(p.Precio, 'f', 2, 64)
+	cantStr := strconv.Itoa(p.Cantidad)
+	return "ID: " + idStr + " | " + p.Nombre + " | $" + precioStr + " | Stock: " + cantStr
 }
 
-func (p Producto) MostrarInfo() {
-	fmt.Printf("ID: %d , %s , $%.2f , Cantidad: %d\n", p.ID, p.Nombre, p.Precio, p.Cantidad)
+type Electronico struct {
+	ProductoBase
+	GarantiaMeses int
+}
+
+func (e Electronico) MostrarInfo() string {
+	garantiaStr := strconv.Itoa(e.GarantiaMeses)
+	return e.ProductoBase.MostrarInfo() + " | Garantia: " + garantiaStr + " meses"
+}
+
+type Alimento struct {
+	ProductoBase
+	FechaExpiracion string
+}
+
+func (a Alimento) MostrarInfo() string {
+	return a.ProductoBase.MostrarInfo() + " | Expira: " + a.FechaExpiracion
+}
+
+func NuevoProductoElectronico(id int, nombre string, precio float64, cantidad int, garantia int) Electronico {
+	return Electronico{ProductoBase{id, nombre, precio, cantidad}, garantia}
+}
+
+func NuevoProductoAlimento(id int, nombre string, precio float64, cantidad int, fechaExp string) Alimento {
+	return Alimento{ProductoBase{id, nombre, precio, cantidad}, fechaExp}
 }
 
 type Inventario struct {
-	Productos map[int]Producto
+	productos []InformacionProducto
 }
 
-func (inv *Inventario) AgregarProducto(p Producto) {
-	inv.Productos[p.ID] = p
+func (inv *Inventario) AgregarProducto(p InformacionProducto) {
+	inv.productos = append(inv.productos, p)
 }
 
-func (inv *Inventario) EliminarProducto(id int) {
-	delete(inv.Productos, id)
-}
-
-func (inv *Inventario) BuscarProducto(id int) (Producto, bool) {
-	p, existe := inv.Productos[id]
-	return p, existe
-}
-
-func (inv *Inventario) ListarProductos() {
-	for _, p := range inv.Productos {
-		p.MostrarInfo()
+func (inv Inventario) ListarProductos() {
+	for _, p := range inv.productos {
+		fmt.Println(p.MostrarInfo())
 	}
 }
 
 func main() {
-	inv := Inventario{Productos: make(map[int]Producto)}
-
-	p1 := NuevoProducto(1, "Laptop", 850.50, 10)
-	p2 := NuevoProducto(2, "Mouse", 15.99, 50)
-	p2.ActualizarPrecio(18.50)
-	p2.ActualizarCantidad(45)
-
-	inv.AgregarProducto(p1)
-	inv.AgregarProducto(p2)
-
-	fmt.Println("Lista de productos:")
-	inv.ListarProductos()
-
-	if p, existe := inv.BuscarProducto(1); existe {
-		fmt.Println("Encontrado:")
-		p.MostrarInfo()
-	}
-
-	inv.EliminarProducto(1)
-	fmt.Println("Después de eliminar:")
-	inv.ListarProductos()
+	tienda := Inventario{}
+	tienda.AgregarProducto(NuevoProductoElectronico(1, "Laptop", 1200, 5, 24))
+	tienda.AgregarProducto(NuevoProductoAlimento(2, "Leche", 1.8, 20, "2026-12-15"))
+	tienda.ListarProductos()
 }
